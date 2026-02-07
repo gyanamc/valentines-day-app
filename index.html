@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Will You Be My Valentine? 💕</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            position: relative;
+        }
+
+        h1 {
+            color: #764ba2;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .question-container {
+            margin-bottom: 40px;
+        }
+
+        .question {
+            font-size: 1.8em;
+            color: #333;
+            margin-bottom: 40px;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+        }
+
+        .buttons-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 30px;
+            flex-wrap: wrap;
+            min-height: 100px;
+            position: relative;
+        }
+
+        .btn {
+            padding: 20px 50px;
+            font-size: 1.3em;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            position: relative;
+        }
+
+        .btn-yes {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            z-index: 10;
+        }
+
+        .btn-yes:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-no {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            position: relative;
+            transition: none;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s ease;
+            border-radius: 10px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .celebration {
+            animation: celebrate 0.5s ease-in-out;
+        }
+
+        @keyframes celebrate {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .hearts {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        .heart {
+            position: absolute;
+            font-size: 2em;
+            color: #f5576c;
+            animation: float 3s ease-in-out infinite;
+            opacity: 0;
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(100vh) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-100px) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        .final-message {
+            font-size: 2em;
+            color: #764ba2;
+            margin-top: 20px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="hearts" id="hearts"></div>
+    <div class="container">
+        <h1>💕 Valentine's Day Questions 💕</h1>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress"></div>
+        </div>
+        <div id="question-container" class="question-container">
+            <div class="question" id="question"></div>
+            <div class="buttons-container">
+                <button class="btn btn-yes" id="yesBtn">Yes 💖</button>
+                <button class="btn btn-no" id="noBtn">No</button>
+            </div>
+        </div>
+        <div id="final-message" class="final-message hidden"></div>
+    </div>
+
+    <script>
+        const questions = [
+            "Will you be my Valentine? 💕",
+            "Do you love me more than chocolate? 🍫",
+            "Will you go on a date with me? 🌹",
+            "Do you think I'm the best? ⭐",
+            "Will you be mine forever? 💍"
+        ];
+
+        let currentQuestion = 0;
+        let yesSize = 1;
+        let startTime = Date.now();
+        const sizeIncreaseRate = 0.0001; // How fast Yes button grows
+        const noButtonSpeed = 25; // How fast No button moves away (much faster now!)
+        let mouseX = 0;
+        let mouseY = 0;
+        let noButtonX = 0;
+        let noButtonY = 0;
+
+        const questionEl = document.getElementById('question');
+        const yesBtn = document.getElementById('yesBtn');
+        const noBtn = document.getElementById('noBtn');
+        const progressBar = document.getElementById('progress');
+        const questionContainer = document.getElementById('question-container');
+        const finalMessage = document.getElementById('final-message');
+        const heartsContainer = document.getElementById('hearts');
+
+        function updateQuestion() {
+            if (currentQuestion < questions.length) {
+                questionEl.textContent = questions[currentQuestion];
+                progressBar.style.width = ((currentQuestion / questions.length) * 100) + '%';
+                yesSize = 1;
+                startTime = Date.now();
+                noButtonX = 0;
+                noButtonY = 0;
+            } else {
+                showFinalMessage();
+            }
+        }
+
+        function showFinalMessage() {
+            questionContainer.classList.add('hidden');
+            finalMessage.classList.remove('hidden');
+            finalMessage.textContent = "I love you! Happy Valentine's Day! 💕💕💕";
+            createHearts();
+        }
+
+        function createHearts() {
+            for (let i = 0; i < 50; i++) {
+                setTimeout(() => {
+                    const heart = document.createElement('div');
+                    heart.className = 'heart';
+                    heart.textContent = '💕';
+                    heart.style.left = Math.random() * 100 + '%';
+                    heart.style.animationDelay = Math.random() * 2 + 's';
+                    heartsContainer.appendChild(heart);
+                    setTimeout(() => heart.remove(), 3000);
+                }, i * 100);
+            }
+        }
+
+        // Track mouse position
+        document.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+        });
+
+        // Make Yes button grow over time
+        function growYesButton() {
+            const elapsed = Date.now() - startTime;
+            yesSize = 1 + (elapsed * sizeIncreaseRate);
+            yesBtn.style.transform = `scale(${yesSize})`;
+            requestAnimationFrame(growYesButton);
+        }
+
+        // Make No button run away from cursor
+        function moveNoButton() {
+            const noBtnRect = noBtn.getBoundingClientRect();
+            const noBtnCenterX = noBtnRect.left + noBtnRect.width / 2;
+            const noBtnCenterY = noBtnRect.top + noBtnRect.height / 2;
+
+            const distanceX = mouseX - noBtnCenterX;
+            const distanceY = mouseY - noBtnCenterY;
+            const distance = Math.sqrt(distanceX * distanceX + distanceY * distanceY);
+
+            // If cursor is close (within 200px), move the button away faster
+            if (distance < 200 && distance > 0) {
+                // Calculate base movement
+                const moveX = (-distanceX / distance) * noButtonSpeed;
+                const moveY = (-distanceY / distance) * noButtonSpeed;
+                
+                // Add some random erratic movement to make it look scared
+                const scaredFactor = (200 - distance) / 200; // More scared when closer
+                const randomX = (Math.random() - 0.5) * 10 * scaredFactor;
+                const randomY = (Math.random() - 0.5) * 10 * scaredFactor;
+                
+                noButtonX += moveX + randomX;
+                noButtonY += moveY + randomY;
+
+                // Keep button within reasonable bounds (increased for more movement)
+                const maxMove = 400;
+                noButtonX = Math.max(-maxMove, Math.min(maxMove, noButtonX));
+                noButtonY = Math.max(-maxMove, Math.min(maxMove, noButtonY));
+
+                noBtn.style.transform = `translate(${noButtonX}px, ${noButtonY}px)`;
+            }
+
+            requestAnimationFrame(moveNoButton);
+        }
+
+        yesBtn.addEventListener('click', () => {
+            yesBtn.classList.add('celebration');
+            setTimeout(() => {
+                yesBtn.classList.remove('celebration');
+                currentQuestion++;
+                updateQuestion();
+            }, 500);
+        });
+
+        noBtn.addEventListener('click', () => {
+            // Even if they manage to click No, move it away much more (scared reaction!)
+            noButtonX += (Math.random() - 0.5) * 200;
+            noButtonY += (Math.random() - 0.5) * 200;
+            noBtn.style.transform = `translate(${noButtonX}px, ${noButtonY}px)`;
+        });
+
+        // Initialize
+        updateQuestion();
+        growYesButton();
+        moveNoButton();
+    </script>
+</body>
+</html>
+
